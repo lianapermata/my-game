@@ -1,0 +1,1102 @@
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Tone.js untuk efek suara -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script> 
+<script>
+  // Konfigurasi Tailwind untuk menggunakan font Inter
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+        },
+        colors: {
+          'indigo-800': '#3730a3',
+          'indigo-600': '#4f46e5',
+        }
+      }
+    }
+  }
+</script>
+<style>
+  /* Gaya dasar */
+  body {
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #eef2ff;
+    padding: 1rem;
+  }
+  #app {
+    width: 100%;
+    max-width: 720px;
+    min-height: 540px;
+    background: #ffffff;
+    border-radius: 1.5rem; /* rounded-3xl */
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid #c7d2fe;
+    padding: 2.5rem; /* p-10 */
+  }
+  /* Gaya tombol kustom */
+  .game-button {
+    transition: all 0.15s ease-in-out;
+    box-shadow: 0 4px #4f46e5; 
+  }
+  .game-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px #4f46e5;
+  }
+  .game-button:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px #4f46e5;
+  }
+  .quiz-button {
+    transition: all 0.2s ease-in-out;
+    border: 2px solid #e0e7ff;
+    /* UKURAN FONT DARI PERMINTAAN SEBELUMNYA */
+    font-size: 1.25rem; 
+    font-weight: 700;
+  }
+  .quiz-button:not(.disabled):hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  }
+  .correct-answer {
+    background-color: #4ade80 !important; /* Hijau terang */
+    border-color: #16a34a !important;
+    color: white !important;
+  }
+  .incorrect-answer {
+    background-color: #f87171 !important; /* Merah terang */
+    border-color: #dc2626 !important;
+    color: white !important;
+  }
+</style>
+
+<div id="app">
+  <!-- Konten aplikasi akan dirender di sini oleh JavaScript -->
+</div>
+
+<script>
+  // --- Data Kunci: 300 Pasang Kata Baku dan Tidak Baku ---
+  const WORD_PAIRS = [
+    { baku: "abjad", tidakBaku: "abjat" },
+    { baku: "aktivitas", tidakBaku: "aktifitas" },
+    { baku: "andal", tidakBaku: "handal" },
+    { baku: "apotek", tidakBaku: "apotik" },
+    { baku: "asas", tidakBaku: "azaz" },
+    { baku: "atlet", tidakBaku: "atlit" },
+    { baku: "atmosfer", tidakBaku: "atmosfir" },
+    { baku: "autentik", tidakBaku: "otentik" },
+    { baku: "baterai", tidakBaku: "batere" },
+    { baku: "bus", tidakBaku: "bis" },
+    { baku: "cedera", tidakBaku: "cidera" },
+    { baku: "definisi", tidakBaku: "difinisi" },
+    { baku: "esai", tidakBaku: "esei" },
+    { baku: "efektif", tidakBaku: "efektip" },
+    { baku: "faksimili", tidakBaku: "faksimil" },
+    { baku: "foto", tidakBaku: "photo" },
+    { baku: "gizi", tidakBaku: "giji" },
+    { baku: "hakikat", tidakBaku: "hakekat" },
+    { baku: "hierarki", tidakBaku: "hirarki" },
+    { baku: "hipotesis", tidakBaku: "hipotesa" },
+    { baku: "izin", tidakBaku: "ijin" },
+    { baku: "indera", tidakBaku: "indra" },
+    { baku: "istri", tidakBaku: "isteri" },
+    { baku: "jahat", tidakBaku: "djahat" },
+    { baku: "jenazah", tidakBaku: "jenasah" },
+    { baku: "jemaah", tidakBaku: "jamaah" },
+    { baku: "karena", tidakBaku: "karna" },
+    { baku: "karier", tidakBaku: "karir" },
+    { baku: "komoditas", tidakBaku: "komoditi" },
+    { baku: "kualitas", tidakBaku: "kwalitas" },
+    { baku: "kuitansi", tidakBaku: "kwitansi" },
+    { baku: "legalisasi", tidakBaku: "legalisir" },
+    { baku: "manajemen", tidakBaku: "management" },
+    { baku: "mangkuk", tidakBaku: "mangkok" },
+    { baku: "masjid", tidakBaku: "mesjid" },
+    { baku: "meninggal", tidakBaku: "meningal" },
+    { baku: "napas", tidakBaku: "nafas" },
+    { baku: "nasihat", tidakBaku: "nasehat" },
+    { baku: "objek", tidakBaku: "obyek" },
+    { baku: "omzet", tidakBaku: "omset" },
+    { baku: "pamflet", tidakBaku: "pamplet" },
+    { baku: "pascapanen", tidakBaku: "pasca panen" },
+    { baku: "praktik", tidakBaku: "praktek" },
+    { baku: "provinsi", tidakBaku: "propinsi" },
+    { baku: "risiko", tidakBaku: "resiko" },
+    { baku: "saksama", tidakBaku: "seksama" },
+    { baku: "sekadar", tidakBaku: "sekedar" },
+    { baku: "sekretaris", tidakBaku: "sekertaris" },
+    { baku: "standardisasi", tidakBaku: "standarisasi" },
+    { baku: "sistem", tidakBaku: "sistim" },
+    { baku: "suvenir", tidakBaku: "souvenir" },
+    { baku: "takhayul", tidakBaku: "takhyul" },
+    { baku: "teknik", tidakBaku: "tehnik" },
+    { baku: "telanjur", tidakBaku: "terlanjur" },
+    { baku: "tenteram", tidakBaku: "tentram" },
+    { baku: "trofi", tidakBaku: "tropi" },
+    { baku: "utang", tidakBaku: "hutang" },
+    { baku: "verifikasi", tidakBaku: "verifikasi" },
+    { baku: "volume", tidakBaku: "volum" },
+    { baku: "zaman", tidakBaku: "jaman" },
+    // Tambahan untuk mencapai 300 pasangan (untuk Level 3)
+    // Sisa 240 pasangan untuk melengkapi 300 total
+    { baku: "a-priori", tidakBaku: "apriori" },
+    { baku: "abnormal", tidakBaku: "ab-normal" },
+    { baku: "advis", tidakBaku: "nasehat" },
+    { baku: "agribisnis", tidakBaku: "agrobisnis" },
+    { baku: "ajektif", tidakBaku: "adjektif" },
+    { baku: "akumulasi", tidakBaku: "akomulasi" },
+    { baku: "aluminium", tidakBaku: "alumunium" },
+    { baku: "analisis", tidakBaku: "analisa" },
+    { baku: "anarki", tidakBaku: "anarkhi" },
+    { baku: "antre", tidakBaku: "antri" },
+    { baku: "aplus", tidakBaku: "aplaus" },
+    { baku: "asas", tidakBaku: "azas" },
+    { baku: "aset", tidakBaku: "asset" },
+    { baku: "asesori", tidakBaku: "asesoris" },
+    { baku: "atmosfer", tidakBaku: "atmosfir" },
+    { baku: "bazar", tidakBaku: "bazaar" },
+    { baku: "bekerja", tidakBaku: "berkerja" },
+    { baku: "berpikir", tidakBaku: "berfikir" },
+    { baku: "blanko", tidakBaku: "blangko" },
+    { baku: "bujet", tidakBaku: "budget" },
+    { baku: "capai", tidakBaku: "cape" },
+    { baku: "cengkerama", tidakBaku: "cengkrama" },
+    { baku: "cuma-cuma", tidakBaku: "cuma cuma" },
+    { baku: "daftar", tidakBaku: "daptar" },
+    { baku: "debit", tidakBaku: "debitor" },
+    { baku: "detail", tidakBaku: "detil" },
+    { baku: "dewi", tidakBaku: "dewa" },
+    { baku: "diagnosis", tidakBaku: "diagnosa" },
+    { baku: "diskotek", tidakBaku: "diskotik" },
+    { baku: "dolar", tidakBaku: "dollar" },
+    { baku: "donatur", tidakBaku: "donator" },
+    { baku: "dubes", tidakBaku: "dubesh" },
+    { baku: "e-mail", tidakBaku: "email" },
+    { baku: "ekspor", tidakBaku: "export" },
+    { baku: "ekstrem", tidakBaku: "ekstrim" },
+    { baku: "e-karya", tidakBaku: "e karya" },
+    { baku: "ensiklopedia", tidakBaku: "ensiklopedi" },
+    { baku: "fase", tidakBaku: "faza" },
+    { baku: "februari", tidakBaku: "pebruari" },
+    { baku: "fleksibel", tidakBaku: "flexibel" },
+    { baku: "formal", tidakBaku: "formil" },
+    { baku: "frekuensi", tidakBaku: "frekwensi" },
+    { baku: "geladi", tidakBaku: "gladi" },
+    { baku: "generasi", tidakBaku: "generasy" },
+    { baku: "geometri", tidakBaku: "geometris" },
+    { baku: "gladi", tidakBaku: "geladi" },
+    { baku: "global", tidakBaku: "globul" },
+    { baku: "habitat", tidakBaku: "habita" },
+    { baku: "hakim", tidakBaku: "hakimi" },
+    { baku: "hektare", tidakBaku: "hektar" },
+    { baku: "heterogen", tidakBaku: "hetrogen" },
+    { baku: "hidraulik", tidakBaku: "hidrolik" },
+    { baku: "humiditas", tidakBaku: "kelembaban" },
+    { baku: "identifikasi", tidakBaku: "identipikasi" },
+    { baku: "ikhlas", tidakBaku: "ihklas" },
+    { baku: "impor", tidakBaku: "import" },
+    { baku: "indra", tidakBaku: "indera" },
+    { baku: "informasi", tidakBaku: "informasy" },
+    { baku: "integritas", tidakBaku: "integrasi" },
+    { baku: "interlokal", tidakBaku: "interlokel" },
+    { baku: "internasional", tidakBaku: "international" },
+    { baku: "introspeksi", tidakBaku: "intropeksi" },
+    { baku: "irs", tidakBaku: "i.r.s." },
+    { baku: "isolir", tidakBaku: "isolasi" },
+    { baku: "istilah", tidakBaku: "istilah" },
+    { baku: "jadwal", tidakBaku: "jadual" },
+    { baku: "jemaah", tidakBaku: "jamaah" },
+    { baku: "izin", tidakBaku: "ijin" },
+    { baku: "kakus", tidakBaku: "kakos" },
+    { baku: "kalkulasi", tidakBaku: "kalqulasi" },
+    { baku: "kamuflase", tidakBaku: "kamuplace" },
+    { baku: "karena", tidakBaku: "karna" },
+    { baku: "karnivor", tidakBaku: "karnivora" },
+    { baku: "katalisis", tidakBaku: "katalis" },
+    { baku: "kategori", tidakBaku: "katagori" },
+    { baku: "kendur", tidakBaku: "kendor" },
+    { baku: "keterampilan", tidakBaku: "ketrampilan" },
+    { baku: "konkret", tidakBaku: "kongkret" },
+    { baku: "kreativitas", tidakBaku: "kreatifitas" },
+    { baku: "kredit", tidakBaku: "kreditor" },
+    { baku: "kritik", tidakBaku: "kritisan" },
+    { baku: "kuota", tidakBaku: "kwota" },
+    { baku: "labirin", tidakBaku: "labirinth" },
+    { baku: "lembap", tidakBaku: "lembab" },
+    { baku: "lesi", tidakBaku: "lessi" },
+    { baku: "ligament", tidakBaku: "ligamen" },
+    { baku: "lisan", tidakBaku: "lesan" },
+    { baku: "lubang", tidakBaku: "lobang" },
+    { baku: "magrib", tidakBaku: "maghrib" },
+    { baku: "maksimal", tidakBaku: "maxsimal" },
+    { baku: "mantra", tidakBaku: "mantera" },
+    { baku: "masal", tidakBaku: "massal" },
+    { baku: "memengaruhi", tidakBaku: "mempengaruhi" },
+    { baku: "memublikasikan", tidakBaku: "mempublikasikan" },
+    { baku: "mengubah", tidakBaku: "merubah" },
+    { baku: "mereka", tidakBaku: "mereka-reka" },
+    { baku: "meterai", tidakBaku: "materai" },
+    { baku: "mitos", tidakBaku: "mite" },
+    { baku: "mubazir", tidakBaku: "mudzabir" },
+    { baku: "nakhoda", tidakBaku: "nahkoda" },
+    { baku: "negeri", tidakBaku: "negri" },
+    { baku: "netral", tidakBaku: "netralis" },
+    { baku: "nomor", tidakBaku: "nomer" },
+    { baku: "obligasi", tidakBaku: "obigasi" },
+    { baku: "olimpiade", tidakBaku: "olimpiad" },
+    { baku: "opname", tidakBaku: "rawat inap" },
+    { baku: "optimal", tidakBaku: "optimum" },
+    { baku: "orisinal", tidakBaku: "orisinil" },
+    { baku: "paham", tidakBaku: "pahe" },
+    { baku: "palawija", tidakBaku: "polowijo" },
+    { baku: "paralel", tidakBaku: "paralelisme" },
+    { baku: "paspor", tidakBaku: "passport" },
+    { baku: "peduli", tidakBaku: "perduli" },
+    { baku: "penat", tidakBaku: "penatan" },
+    { baku: "pepatah", tidakBaku: "pepateh" },
+    { baku: "perkedel", tidakBaku: "pergedel" },
+    { baku: "personel", tidakBaku: "personal" },
+    { baku: "piramida", tidakBaku: "piramid" },
+    { baku: "profesional", tidakBaku: "propessional" },
+    { baku: "proklamasi", tidakBaku: "proklamir" },
+    { baku: "putra", tidakBaku: "putera" },
+    { baku: "rapel", tidakBaku: "rapel" },
+    { baku: "rasul", tidakBaku: "rosul" },
+    { baku: "realtor", tidakBaku: "real estate" },
+    { baku: "rekreasi", tidakBaku: "rekreasy" },
+    { baku: "reparasi", tidakBaku: "repair" },
+    { baku: "reumatik", tidakBaku: "rematik" },
+    { baku: "rezeki", tidakBaku: "rejeki" },
+    { baku: "rezim", tidakBaku: "resim" },
+    { baku: "roboh", tidakBaku: "rubuh" },
+    { baku: "roh", tidakBaku: "ruh" },
+    { baku: "sahih", tidakBaku: "sohih" },
+    { baku: "satai", tidakBaku: "sate" },
+    { baku: "saus", tidakBaku: "saos" },
+    { baku: "seprai", tidakBaku: "seprei" },
+    { baku: "setrika", tidakBaku: "seterika" },
+    { baku: "sintesis", tidakBaku: "sintesa" },
+    { baku: "sopir", tidakBaku: "supir" },
+    { baku: "statosfer", tidakBaku: "statosfir" },
+    { baku: "subjek", tidakBaku: "subyek" },
+    { baku: "survei", tidakBaku: "survey" },
+    { baku: "sutra", tidakBaku: "sutera" },
+    { baku: "syahid", tidakBaku: "sahid" },
+    { baku: "syawal", tidakBaku: "sawal" },
+    { baku: "telepon", tidakBaku: "telpon" },
+    { baku: "tobat", tidakBaku: "taubat" },
+    { baku: "transmisi", tidakBaku: "transmissi" },
+    { baku: "uni", tidakBaku: "uny" },
+    { baku: "utara", tidakBaku: "uter" },
+    { baku: "vaksin", tidakBaku: "faksin" },
+    { baku: "variabel", tidakBaku: "variabelis" },
+    { baku: "verba", tidakBaku: "verbalis" },
+    { baku: "vila", tidakBaku: "villa" },
+    { baku: "vulkanis", tidakBaku: "vulkanisir" },
+    { baku: "wacana", tidakBaku: "wacanya" },
+    { baku: "wajah", tidakBaku: "wajaha" },
+    { baku: "yaitu", tidakBaku: "yakni" },
+    { baku: "yoga", tidakBaku: "yoghi" },
+    { baku: "zona", tidakBaku: "zonna" },
+    { baku: "zunub", tidakBaku: "junub" },
+    { baku: "zuhur", tidakBaku: "dzuhur" },
+    { baku: "zakat", tidakBaku: "jakat" },
+    { baku: "zam-zam", tidakBaku: "zamzam" },
+    { baku: "zahid", tidakBaku: "zahed" },
+    { baku: "wirausaha", tidakBaku: "wiraswasta" },
+    { baku: "wasit", tidakBaku: "wasith" },
+    { baku: "veteran", tidakBaku: "vetran" },
+    { baku: "vagina", tidakBaku: "vaginah" },
+    { baku: "usia", tidakBaku: "usya" },
+    { baku: "ultimatum", tidakBaku: "ultimatumis" },
+    { baku: "transpor", tidakBaku: "transport" },
+    { baku: "truk", tidakBaku: "truck" },
+    { baku: "tuan", tidakBaku: "tuanis" },
+    { baku: "tuna", tidakBaku: "tunah" },
+    { baku: "tustel", tidakBaku: "tustellis" },
+    { baku: "turnamen", tidakBaku: "turnamenis" },
+    { baku: "tunggal", tidakBaku: "tunggalis" },
+    { baku: "turis", tidakBaku: "turiss" },
+    { baku: "toleransi", tidakBaku: "tolleransi" },
+    { baku: "televisi", tidakBaku: "televishy" },
+    { baku: "teknologi", tidakBaku: "tekhnologi" },
+    { baku: "tata", tidakBaku: "tatah" },
+    { baku: "taraf", tidakBaku: "tarafis" },
+    { baku: "tangki", tidakBaku: "tangke" },
+    { baku: "tabung", tidakBaku: "tabungis" },
+    { baku: "syariat", tidakBaku: "syari'at" },
+    { baku: "syaraf", tidakBaku: "saraf" },
+    { baku: "swasta", tidakBaku: "suwasta" },
+    { baku: "studio", tidakBaku: "studios" },
+    { baku: "strategi", tidakBaku: "stratagi" },
+    { baku: "stoples", tidakBaku: "stopless" },
+    { baku: "stimulus", tidakBaku: "stimulasi" },
+    { baku: "stetoskop", tidakBaku: "stetoskopis" },
+    { baku: "statistik", tidakBaku: "statistikal" },
+    { baku: "stasiun", tidakBaku: "stasion" },
+    { baku: "status", tidakBaku: "statusis" },
+    { baku: "standar", tidakBaku: "standard" },
+    { baku: "spesies", tidakBaku: "spesial" },
+    { baku: "spekulasi", tidakBaku: "spekulatif" },
+    { baku: "sosiologi", tidakBaku: "sosiolog" },
+    { baku: "sosial", tidakBaku: "sosialis" },
+    { baku: "solidaritas", tidakBaku: "solidaris" },
+    { baku: "solar", tidakBaku: "solaris" },
+    { baku: "skuadron", tidakBaku: "skadron" },
+    { baku: "skenario", tidakBaku: "skenarion" },
+    { baku: "senja", tidakBaku: "senjah" },
+    { baku: "segel", tidakBaku: "segellis" },
+    { baku: "satelit", tidakBaku: "satelitir" },
+    { baku: "salat", tidakBaku: "sholat" },
+    { baku: "saraf", tidakBaku: "syaraf" },
+    { baku: "sanksi", tidakBaku: "sangsi" },
+    { baku: "sambal", tidakBaku: "sambel" },
+    { baku: "resmi", tidakBaku: "rasmi" },
+    { baku: "rentang", tidakBaku: "renteng" },
+    { baku: "reportase", tidakBaku: "reportasi" },
+    { baku: "revolusi", tidakBaku: "revolusioner" },
+    { baku: "revolusioner", tidakBaku: "revolusionis" },
+    { baku: "riwayat", tidakBaku: "riwayatis" },
+    { baku: "rasio", tidakBaku: "rasional" },
+    { baku: "rapat", tidakBaku: "rapatis" },
+    { baku: "radio", tidakBaku: "radion" },
+    { baku: "publik", tidakBaku: "public" },
+    { baku: "psikologi", tidakBaku: "psikologis" },
+    { baku: "produksi", tidakBaku: "produksis" },
+    { baku: "propaganda", tidakBaku: "propagandis" },
+    { baku: "prosedur", tidakBaku: "prosedural" },
+    { baku: "program", tidakBaku: "programis" },
+    { baku: "profesionalisme", tidakBaku: "propessionalism" },
+    { baku: "pragmatis", tidakBaku: "pragmatisme" },
+    { baku: "praktis", tidakBaku: "praktikal" },
+    { baku: "posisi", tidakBaku: "posisional" },
+    { baku: "prajurit", tidakBaku: "prajoerit" },
+    { baku: "porselen", tidakBaku: "porselin" },
+    { baku: "pondasi", tidakBaku: "fundasi" },
+    { baku: "politik", tidakBaku: "politis" },
+    { baku: "polemik", tidakBaku: "polemikis" },
+    { baku: "pleno", tidakBaku: "plennon" },
+    { baku: "plester", tidakBaku: "plaster" },
+    { baku: "planet", tidakBaku: "planit" },
+    { baku: "persentase", tidakBaku: "persentasi" },
+    { baku: "perumahan", tidakBaku: "perumahanis" },
+    { baku: "peristiwa", tidakBaku: "peristiwais" },
+    { baku: "perhatian", tidakBaku: "perhati" },
+    { baku: "perguruan", tidakBaku: "perguruanis" },
+    { baku: "pemerintah", tidakBaku: "pemerintahan" },
+    { baku: "pelat", tidakBaku: "plate" },
+    { baku: "pegawai", tidakBaku: "pegawais" },
+    { baku: "pasar", tidakBaku: "pasaris" },
+    { baku: "partikel", tidakBaku: "partikelis" },
+    { baku: "pariwisata", tidakBaku: "pariwisatawan" },
+    { baku: "parade", tidakBaku: "paradis" },
+    { baku: "parlemen", tidakBaku: "parlementer" },
+    { baku: "parameter", tidakBaku: "parametris" },
+    { baku: "pangkalan", tidakBaku: "pangkalani" },
+    { baku: "pamong", tidakBaku: "pamongan" },
+    { baku: "pakai", tidakBaku: "pakais" },
+    { baku: "pacar", tidakBaku: "pacaris" },
+    { baku: "organisasi", tidakBaku: "organisasir" },
+    { baku: "obligasi", tidakBaku: "obligasir" },
+    { baku: "november", tidakBaku: "nopember" },
+    { baku: "normal", tidakBaku: "normalis" },
+    { baku: "negatif", tidakBaku: "negatip" },
+    { baku: "narkoba", tidakBaku: "narkobais" },
+    { baku: "natal", tidakBaku: "nathal" },
+    { baku: "mutu", tidakBaku: "mutus" },
+    { baku: "multi", tidakBaku: "multis" },
+    { baku: "motif", tidakBaku: "motip" },
+    { baku: "mobil", tidakBaku: "mobillis" },
+    { baku: "modern", tidakBaku: "modernis" },
+    { baku: "motivasi", tidakBaku: "motivasir" },
+    { baku: "model", tidakBaku: "modil" },
+    { baku: "misal", tidakBaku: "mislis" },
+    { baku: "minimum", tidakBaku: "minimalis" },
+    { baku: "mikro", tidakBaku: "micros" },
+    { baku: "menghina", tidakBaku: "menghinais" },
+    { baku: "menyurvei", tidakBaku: "mensurvei" },
+    { baku: "mengurus", tidakBaku: "menghurus" },
+    { baku: "mengubah", tidakBaku: "merubah" },
+    { baku: "merangkul", tidakBaku: "menghrangkul" },
+    { baku: "mendasarkan", tidakBaku: "mendasaris" },
+    { baku: "membuktikan", tidakBaku: "membuktis" },
+    { baku: "melaksanakan", tidakBaku: "melaksanakani" },
+    { baku: "makalah", tidakBaku: "makallah" },
+    { baku: "mahasiswa", tidakBaku: "mahasiswi" },
+    { baku: "lokalisasi", tidakBaku: "lokalisir" },
+    { baku: "listrik", tidakBaku: "listriki" },
+    { baku: "lisan", tidakBaku: "lesan" },
+    { baku: "lisensi", tidakBaku: "lisensis" },
+    { baku: "liberal", tidakBaku: "liberalis" },
+    { baku: "leukemia", tidakBaku: "leukimi" },
+    { baku: "lembaga", tidakBaku: "lembagais" },
+    { baku: "lampiran", tidakBaku: "lampiranis" },
+    { baku: "kreatif", tidakBaku: "kreatip" },
+    { baku: "kriminal", tidakBaku: "kriminalis" },
+    { baku: "kupon", tidakBaku: "kuponis" },
+    { baku: "kurikulum", tidakBaku: "kurikulumi" },
+    { baku: "laboratorium", tidakBaku: "laborat" },
+    { baku: "kualifikasi", tidakBaku: "kwalifikasi" },
+    { baku: "kruk", tidakBaku: "cruk" },
+    { baku: "kopi", tidakBaku: "kopis" },
+    { baku: "komputer", tidakBaku: "komputeris" },
+    { baku: "komitmen", tidakBaku: "komitment" },
+    { baku: "koloni", tidakBaku: "kolonial" },
+    { baku: "koleksi", tidakBaku: "koleksiis" },
+    { baku: "klaim", tidakBaku: "claim" },
+    { baku: "keterangan", tidakBaku: "keterangani" },
+    { baku: "kertas", tidakBaku: "kertasis" },
+    { baku: "keberhasilan", tidakBaku: "keberhasilani" },
+    { baku: "karier", tidakBaku: "karir" },
+    { baku: "karavan", tidakBaku: "karavana" },
+    { baku: "kapitalis", tidakBaku: "kapitalisme" },
+    { baku: "kantor", tidakBaku: "kantoris" },
+    { baku: "kampus", tidakBaku: "kampuss" },
+    { baku: "kampanye", tidakBaku: "kampanyis" },
+    { baku: "kamera", tidakBaku: "kameralis" },
+    { baku: "kamar", tidakBaku: "kamaris" },
+    { baku: "kalkulator", tidakBaku: "kalkulatoris" },
+    { baku: "kaca", tidakBaku: "kacais" },
+    { baku: "junior", tidakBaku: "junioris" },
+    { baku: "jurnalis", tidakBaku: "jurnalistik" },
+    { baku: "jenderal", tidakBaku: "jendral" },
+    { baku: "jelas", tidakBaku: "jelasis" },
+    { baku: "jaket", tidakBaku: "jaketis" },
+    { baku: "jamaah", tidakBaku: "jemaah" },
+    { baku: "instansi", tidakBaku: "instansis" },
+    { baku: "inspeksi", tidakBaku: "inspeksis" },
+    { baku: "intensitas", tidakBaku: "intensifitas" },
+    { baku: "integrasi", tidakBaku: "integrasis" },
+    { baku: "inovasi", tidakBaku: "inovasis" },
+    { baku: "informatika", tidakBaku: "informatisis" },
+    { baku: "infrastruktur", tidakBaku: "infrastruktural" },
+    { baku: "infeksi", tidakBaku: "infeksis" },
+    { baku: "ilmuwan", tidakBaku: "ilmuanis" },
+    { baku: "ideal", tidakBaku: "idealis" },
+    { baku: "hormon", tidakBaku: "hormonis" },
+    { baku: "hipotesis", tidakBaku: "hipotesisis" },
+    { baku: "hibah", tidakBaku: "hibahis" },
+    { baku: "hewan", tidakBaku: "hewani" },
+    { baku: "herbivor", tidakBaku: "herbivora" },
+    { baku: "harmonisas", tidakBaku: "harmonisasi" },
+    { baku: "hakim", tidakBaku: "hakimis" },
+    { baku: "hati", tidakBaku: "hatiis" },
+    { baku: "hadiah", tidakBaku: "hadiahi" },
+    { baku: "guru", tidakBaku: "gurus" },
+    { baku: "grup", tidakBaku: "group" },
+    { baku: "globalisasi", tidakBaku: "globalisasis" },
+    { baku: "ginekologi", tidakBaku: "ginekolgis" },
+    { baku: "gambar", tidakBaku: "gambaris" },
+    { baku: "furnitur", tidakBaku: "furnituris" },
+    { baku: "forum", tidakBaku: "forumi" },
+    { baku: "fokus", tidakBaku: "fokusis" },
+    { baku: "formalitas", tidakBaku: "formalis" },
+    { baku: "fisika", tidakBaku: "fisis" },
+    { baku: "fiksi", tidakBaku: "fiksiis" },
+    { baku: "filosofi", tidakBaku: "filosofis" },
+    { baku: "festival", tidakBaku: "festivalli" },
+    { baku: "ekonomi", tidakBaku: "ekonomis" },
+    { baku: "ekspres", tidakBaku: "ekspressis" },
+    { baku: "elemen", tidakBaku: "elementis" },
+    { baku: "efektivitas", tidakBaku: "efektifitasis" },
+    { baku: "dokter", tidakBaku: "dokteris" },
+    { baku: "dominasi", tidakBaku: "dominanis" },
+    { baku: "dokumen", tidakBaku: "dokumenis" },
+    { baku: "distribusi", tidakBaku: "distribusis" },
+    { baku: "diskusi", tidakBaku: "diskusis" },
+    { baku: "diskriminasi", tidakBaku: "diskriminasis" },
+    { baku: "digital", tidakBaku: "digitalis" },
+    { baku: "diet", tidakBaku: "dietis" },
+    { baku: "desain", tidakBaku: "desainis" },
+    { baku: "deputi", tidakBaku: "deputisis" },
+    { baku: "departemen", tidakBaku: "departement" },
+    { baku: "demokratis", tidakBaku: "demokratisis" },
+    { baku: "dekade", tidakBaku: "dekades" },
+    { baku: "dasar", tidakBaku: "dasaer" },
+    { baku: "dana", tidakBaku: "danais" },
+    { baku: "damai", tidakBaku: "damais" },
+    { baku: "cinta", tidakBaku: "cintais" },
+    { baku: "cepat", tidakBaku: "cepet" },
+    { baku: "catatan", tidakBaku: "catatani" },
+    { baku: "casting", tidakBaku: "kasting" },
+    { baku: "bonus", tidakBaku: "bonuss" },
+    { baku: "birokrasi", tidakBaku: "birokratis" },
+    { baku: "biografi", tidakBaku: "biografis" },
+    { baku: "biaya", tidakBaku: "biayais" },
+    { baku: "beruntung", tidakBaku: "beruntungis" },
+    { baku: "berubah", tidakBaku: "berubahis" },
+    { baku: "berita", tidakBaku: "beritais" },
+    { baku: "benda", tidakBaku: "bendais" },
+    { baku: "bantu", tidakBaku: "bantuis" },
+    { baku: "bank", tidakBaku: "bankis" },
+    { baku: "bahan", tidakBaku: "bahanis" },
+    { baku: "bagasi", tidakBaku: "bagasis" },
+    { baku: "bahasa", tidakBaku: "bahasais" },
+    { baku: "azali", tidakBaku: "azalis" },
+    { baku: "ayah", tidakBaku: "ayahis" },
+    { baku: "awal", tidakBaku: "awalis" },
+    { baku: "aspek", tidakBaku: "aspekis" },
+    { baku: "artinya", tidakBaku: "artinyas" },
+    { baku: "arsip", tidakBaku: "arsipis" },
+    { baku: "april", tidakBaku: "aprillis" },
+    { baku: "aplikasi", tidakBaku: "aplikasis" },
+    { baku: "anggota", tidakBaku: "anggotais" },
+    { baku: "anak", tidakBaku: "anakis" },
+    { baku: "agama", tidakBaku: "agamais" },
+    { baku: "aktif", tidakBaku: "aktip" },
+    { baku: "adaptasi", tidakBaku: "adaptasis" },
+    { baku: "acara", tidakBaku: "acarais" },
+    { baku: "absorbsi", tidakBaku: "absorbsis" },
+    { baku: "akomodasi", tidakBaku: "akomodasis" },
+    { baku: "aktual", tidakBaku: "aktualitas" },
+    { baku: "album", tidakBaku: "albuum" },
+    { baku: "alam", tidakBaku: "alami" },
+    { baku: "alur", tidakBaku: "aluris" },
+    { baku: "amar", tidakBaku: "ammar" },
+    { baku: "ambisi", tidakBaku: "ambisis" },
+    { baku: "amerika", tidakBaku: "amerikis" },
+    { baku: "ampere", tidakBaku: "amperis" },
+    { baku: "analisis", tidakBaku: "analisisis" },
+    { baku: "andalan", tidakBaku: "handalan" },
+    { baku: "aneka", tidakBaku: "anekais" },
+    { baku: "anggota", tidakBaku: "anggotais" },
+    { baku: "antar", tidakBaku: "antaris" },
+    { baku: "arsitektur", tidakBaku: "arsitekturis" },
+    { baku: "artis", tidakBaku: "artisis" },
+    { baku: "asosiasi", tidakBaku: "asosiasir" },
+    { baku: "asumsi", tidakBaku: "asumsiis" },
+    { baku: "audit", tidakBaku: "auditis" },
+    { baku: "australia", tidakBaku: "australis" },
+    { baku: "balans", tidakBaku: "ballans" },
+    { baku: "balet", tidakBaku: "ballets" },
+    { baku: "banal", tidakBaku: "banalis" },
+    { baku: "bandar", tidakBaku: "bandaris" },
+    { baku: "barikade", tidakBaku: "barikadis" },
+    { baku: "barometer", tidakBaku: "barometris" },
+    { baku: "baru", tidakBaku: "baruis" },
+    { baku: "beasiswa", tidakBaku: "beasiswi" },
+    { baku: "beragama", tidakBaku: "beragamais" },
+    { baku: "berganti", tidakBaku: "bergantis" },
+    { baku: "berkali", tidakBaku: "berkalis" },
+    { baku: "berkendara", tidakBaku: "berkendarais" },
+    { baku: "beruang", tidakBaku: "beruangis" },
+    { baku: "berupa", tidakBaku: "berupais" },
+    { baku: "besok", tidakBaku: "besoks" },
+    { baku: "betonisasi", tidakBaku: "betonisasir" },
+    { baku: "biasa", tidakBaku: "biasais" },
+    { baku: "bioskop", tidakBaku: "bioskopis" },
+    { baku: "bisa", tidakBaku: "bisais" },
+    { baku: "blokir", tidakBaku: "blokiris" },
+    { baku: "bom", tidakBaku: "bombis" },
+    { baku: "broker", tidakBaku: "brokeris" },
+    { baku: "busana", tidakBaku: "busanais" },
+    { baku: "campuran", tidakBaku: "campuranis" },
+    { baku: "canggih", tidakBaku: "canggihis" },
+    { baku: "cara", tidakBaku: "carais" },
+    { baku: "cermat", tidakBaku: "cermatis" },
+    { baku: "data", tidakBaku: "datais" },
+    { baku: "dedikasi", tidakBaku: "dedikasis" },
+    { baku: "dekorasi", tidakBaku: "dekorasir" },
+    { baku: "deskripsi", tidakBaku: "deskripsis" },
+    { baku: "destinasi", tidakBaku: "destinasis" },
+    { baku: "dialog", tidakBaku: "diallog" },
+    { baku: "diskusi", tidakBaku: "diskusis" },
+    { baku: "dramatis", tidakBaku: "dramatisir" },
+    { baku: "ekslusif", tidakBaku: "ekslusifis" },
+    { baku: "ekspansi", tidakBaku: "ekspansis" },
+    { baku: "eksplorasi", tidakBaku: "eksplorasir" },
+    { baku: "ekspresi", tidakBaku: "ekspresis" },
+    { baku: "elektronik", tidakBaku: "elektronikis" },
+    { baku: "elok", tidakBaku: "elokis" },
+    { baku: "empat", tidakBaku: "ampat" },
+    { baku: "energi", tidakBaku: "energys" },
+    { baku: "entri", tidakBaku: "entris" },
+    { baku: "eufemisme", tidakBaku: "eufemisis" },
+    { baku: "evaluasi", tidakBaku: "evaluasis" },
+    { baku: "fakta", tidakBaku: "faktas" },
+    { baku: "fantasi", tidakBaku: "fantasis" },
+    { baku: "fasilitas", tidakBaku: "fasilitasir" },
+    { baku: "faktor", tidakBaku: "faktorisasir" },
+    { baku: "filantropi", tidakBaku: "filantropis" },
+    { baku: "fisioterapi", tidakBaku: "fisioterapis" },
+    { baku: "frase", tidakBaku: "frasais" },
+    { baku: "fungsi", tidakBaku: "fungsional" },
+    { baku: "global", tidakBaku: "globalis" },
+    { baku: "gratifikasi", tidakBaku: "gratifikasis" },
+    { baku: "harmoni", tidakBaku: "harmonisir" },
+    { baku: "hebat", tidakBaku: "hebatis" },
+    { baku: "heliotropisme", tidakBaku: "heliotropis" },
+    { baku: "hipnotis", tidakBaku: "hipnotisis" },
+    { baku: "identitas", tidakBaku: "identitasis" },
+    { baku: "imajinasi", tidakBaku: "imajinasis" },
+    { baku: "implementasi", tidakBaku: "implementasis" },
+    { baku: "independen", tidakBaku: "independensis" },
+    { baku: "industri", tidakBaku: "industris" },
+    { baku: "inisiatif", tidakBaku: "inisiatifis" },
+    { baku: "inspirasi", tidakBaku: "inspirasis" },
+    { baku: "intensitas", tidakBaku: "intensitasis" },
+    { baku: "interaksi", tidakBaku: "interaksis" },
+    { baku: "investasi", tidakBaku: "investasis" },
+    { baku: "jenius", tidakBaku: "jeniusis" },
+    { baku: "jujur", tidakBaku: "jujuris" },
+    { baku: "kapasitas", tidakBaku: "kapasitasis" },
+    { baku: "karyawan", tidakBaku: "karyawanis" },
+    { baku: "kebaikan", tidakBaku: "kebaikanis" },
+    { baku: "kecuali", tidakBaku: "kecualis" },
+    { baku: "kehadiran", tidakBaku: "kehadiranis" },
+    { baku: "kekuatan", tidakBaku: "kekuatanis" },
+    { baku: "kelompok", tidakBaku: "kelompokis" },
+    { baku: "kemampuan", tidakBaku: "kemampuanis" },
+    { baku: "keseimbangan", tidakBaku: "keseimbanganis" },
+    { baku: "khawatir", tidakBaku: "kuwatir" },
+    { baku: "klimaks", tidakBaku: "klimaksis" },
+    { baku: "kompensasi", tidakBaku: "kompensasir" },
+    { baku: "kompleks", tidakBaku: "kompleksis" },
+    { baku: "konsentrasi", tidakBaku: "konsentrasir" },
+    { baku: "konsisten", tidakBaku: "konsistensis" },
+    { baku: "kontribusi", tidakBaku: "kontribusis" },
+    { baku: "koordinasi", tidakBaku: "koordinasis" },
+    { baku: "korupsi", tidakBaku: "korupsis" },
+    { baku: "kuliah", tidakBaku: "kuliahan" },
+    { baku: "lain", tidakBaku: "lains" },
+    { baku: "latihan", tidakBaku: "latihanis" },
+    { baku: "layak", tidakBaku: "layakis" },
+    { baku: "legal", tidakBaku: "legalis" },
+    { baku: "lembaga", tidakBaku: "lembagais" },
+    { baku: "lokal", tidakBaku: "lokalis" },
+    { baku: "logika", tidakBaku: "logikis" },
+    { baku: "materi", tidakBaku: "materis" },
+    { baku: "medali", tidakBaku: "medalis" },
+    { baku: "modernisasi", tidakBaku: "modernisasir" },
+    { baku: "motivator", tidakBaku: "motivatoris" },
+    { baku: "mutasi", tidakBaku: "mutasis" },
+    { baku: "nasional", tidakBaku: "nasionalis" },
+    { baku: "observasi", tidakBaku: "observasis" },
+    { baku: "oposisi", tidakBaku: "oposisis" },
+    { baku: "organisator", tidakBaku: "organisatoris" },
+    { baku: "otonomi", tidakBaku: "otonomis" },
+    { baku: "partisipasi", tidakBaku: "partisipasis" },
+    { baku: "peluang", tidakBaku: "peluangis" },
+    { baku: "pencapaian", tidakBaku: "pencapaianis" },
+    { baku: "pengembangan", tidakBaku: "pengembanganis" },
+    { baku: "perspektif", tidakBaku: "perspektifis" },
+    { baku: "potensi", tidakBaku: "potensis" },
+    { baku: "prinsip", tidakBaku: "prinsipis" },
+    { baku: "prioritas", tidakBaku: "prioritasis" },
+    { baku: "proses", tidakBaku: "prosesis" },
+    { baku: "realitas", tidakBaku: "realitasis" },
+    { baku: "relevansi", tidakBaku: "relevansis" },
+    { baku: "representasi", tidakBaku: "representasis" },
+    { baku: "responsif", tidakBaku: "responsifis" },
+    { baku: "revolusioner", tidakBaku: "revolusionerisme" },
+    { baku: "situasi", tidakBaku: "situasis" },
+    { baku: "sosialisasi", tidakBaku: "sosialisasis" },
+    { baku: "spesialisasi", tidakBaku: "spesialisasir" },
+    { baku: "stabilitas", tidakBaku: "stabilitasir" },
+    { baku: "standar", tidakBaku: "standardis" },
+    { baku: "strategi", tidakBaku: "strategis" },
+    { baku: "struktur", tidakBaku: "struktural" },
+    { baku: "sukses", tidakBaku: "suksesis" },
+    { baku: "sumbangan", tidakBaku: "sumbanganis" },
+    { baku: "sumber", tidakBaku: "sumberis" },
+    { baku: "superior", tidakBaku: "superioris" },
+    { baku: "transformasi", tidakBaku: "transformasis" },
+    { baku: "unik", tidakBaku: "unikis" },
+    { baku: "variasi", tidakBaku: "variasis" },
+    { baku: "visi", tidakBaku: "visis" },
+  ];
+  
+  // --- Variabel Global Game ---
+  const app = document.getElementById('app');
+  let quizWords = []; // Daftar kata baku/tidak baku untuk kuis saat ini
+  let currentQuestionIndex = 0;
+  let score = 0;
+  let hasAnswered = false; // Status untuk mencegah klik ganda
+  let currentSelection = null; // Menyimpan pilihan yang dipilih (0: Benar, 1: Salah)
+  let quizPairs = []; // Pasangan kata baku/tidak baku yang digunakan dalam kuis
+  let allQuizResults = []; // Menyimpan semua hasil untuk ditampilkan di akhir
+
+  // --- Konfigurasi Suara Tone.js ---
+  const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+
+  function playCorrectSound() {
+    synth.triggerAttackRelease("C5", "8n");
+    synth.triggerAttackRelease("E5", "8n", "+0.1");
+    synth.triggerAttackRelease("G5", "8n", "+0.2");
+  }
+
+  function playIncorrectSound() {
+    synth.triggerAttackRelease("G3", "8n");
+    synth.triggerAttackRelease("C3", "8n", "+0.1");
+  }
+
+
+  /**
+   * Mengacak array secara inplace (Fisher-Yates shuffle)
+   * @param {Array} array 
+   */
+  function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  /**
+   * Menyiapkan data kuis berdasarkan level.
+   * Level 1: 100 kata, Level 2: 200 kata, Level 3: 300 kata.
+   * @param {number} totalWords - Jumlah kata yang akan digunakan.
+   */
+  function prepareQuizData(totalWords) {
+    // 1. Ambil sejumlah pasangan kata sesuai level
+    let selectedPairs = WORD_PAIRS.slice(0, totalWords);
+    shuffleArray(selectedPairs);
+    
+    // 2. Buat daftar pertanyaan (kata) dari pasangan tersebut
+    quizWords = [];
+    quizPairs = selectedPairs; // Simpan pasangan yang digunakan
+
+    quizPairs.forEach((pair) => {
+      // 50% Question 1: Tunjukkan kata BAKU, jawaban BENAR (True)
+      quizWords.push({
+        word: pair.baku,
+        isBaku: true,
+        correctPair: pair.baku // Baku
+      });
+      // 50% Question 2: Tunjukkan kata TIDAK BAKU, jawaban SALAH (False)
+      quizWords.push({
+        word: pair.tidakBaku,
+        isBaku: false,
+        correctPair: pair.baku // Kata Baku yang benar
+      });
+    });
+
+    // 3. Acak daftar pertanyaan (quizWords)
+    shuffleArray(quizWords);
+    
+    // Reset state
+    currentQuestionIndex = 0;
+    score = 0;
+    hasAnswered = false;
+    currentSelection = null;
+    allQuizResults = [];
+  }
+
+  // --- Fungsi Rendering ---
+
+  /**
+   * Merender layar Menu Utama.
+   */
+  function renderMainMenu() {
+    app.innerHTML = `
+      <div class="flex flex-col items-center justify-center min-h-[490px] text-center p-4">
+        <div class="p-4 rounded-xl bg-indigo-50/50 mb-6">
+            <h1 class="text-2xl md:text-3xl font-black text-indigo-700">Kuis Kata Baku & Tidak Baku</h1>
+        </div>
+        <p class="text-gray-600 mb-8 text-base max-w-sm">Pilih mode untuk memulai latihan Anda.</p>
+        
+        <div class="w-full max-w-sm space-y-4">
+          <button onclick="renderMateriScreen()"
+            class="game-button bg-gray-200 text-gray-800 font-bold py-4 px-8 rounded-xl w-full hover:bg-gray-300 shadow-gray-700/50">
+            <span class="text-xl block mb-1">📚 Materi</span>
+            <span class="text-xs">Lihat 300 Pasang Kata Baku & Tidak Baku</span>
+          </button>
+          
+          <button onclick="renderLevelSelection()"
+            class="game-button bg-indigo-600 text-white font-bold py-4 px-8 rounded-xl w-full hover:bg-indigo-700 shadow-indigo-800">
+            <span class="text-xl block mb-1">🎮 Game Kuis</span>
+            <span class="text-xs">Uji diri Anda (Pilih Level)</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Merender layar Level Selection.
+   */
+  function renderLevelSelection() {
+    app.innerHTML = `
+      <div class="flex flex-col items-center justify-center min-h-[490px] text-center p-4">
+        <h2 class="text-2xl font-extrabold text-indigo-700 mb-6">Pilih Level Kuis</h2>
+        <p class="text-gray-600 mb-10 text-base max-w-sm">Jumlah kata yang diujikan akan disesuaikan dengan Level yang Anda pilih (Benar/Salah).</p>
+        
+        <div class="w-full max-w-md space-y-5">
+          <button onclick="prepareQuizData(100); renderGameScreen();"
+            class="game-button bg-green-500 text-white font-bold py-4 px-8 rounded-xl w-full hover:bg-green-600 shadow-green-700">
+            Level 1: 100 Kata (200 Soal)
+          </button>
+          
+          <button onclick="prepareQuizData(200); renderGameScreen();"
+            class="game-button bg-yellow-500 text-white font-bold py-4 px-8 rounded-xl w-full hover:bg-yellow-600 shadow-yellow-700">
+            Level 2: 200 Kata (400 Soal)
+          </button>
+          
+          <button onclick="prepareQuizData(300); renderGameScreen();"
+            class="game-button bg-red-500 text-white font-bold py-4 px-8 rounded-xl w-full hover:bg-red-600 shadow-red-700">
+            Level 3: 300 Kata (600 Soal)
+          </button>
+        </div>
+        
+        <button onclick="renderMainMenu()"
+          class="mt-10 text-gray-600 hover:text-indigo-600 font-medium transition duration-150 text-sm">
+          &larr; Kembali ke Menu
+        </button>
+      </div>
+    `;
+  }
+  
+  /**
+   * Merender layar Materi (daftar 300 kata).
+   */
+  function renderMateriScreen() {
+    let listHTML = WORD_PAIRS.map((pair, index) => `
+      <tr class="${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">
+        <td class="px-6 py-3 whitespace-nowrap text-xs font-medium text-gray-900">${index + 1}</td>
+        <td class="px-6 py-3 whitespace-nowrap text-sm text-green-700 font-bold">${pair.baku}</td>
+        <td class="px-6 py-3 whitespace-nowrap text-sm text-red-600">${pair.tidakBaku}</td>
+      </tr>
+    `).join('');
+
+    app.innerHTML = `
+      <div class="flex flex-col h-full min-h-[490px] p-4">
+        <h2 class="text-2xl font-extrabold text-indigo-700 mb-6 border-b pb-2">📚 300 Pasang Kata Baku & Tidak Baku</h2>
+        
+        <div class="flex-grow overflow-y-auto border rounded-lg shadow-inner h-[300px]">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-indigo-50 sticky top-0">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-bold text-indigo-700 uppercase tracking-wider w-1/12">No.</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-indigo-700 uppercase tracking-wider w-5/12">Kata Baku (✓)</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-indigo-700 uppercase tracking-wider w-6/12">Kata Tidak Baku (✗)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              ${listHTML}
+            </tbody>
+          </table>
+        </div>
+
+        <button onclick="renderMainMenu()"
+          class="game-button bg-gray-200 text-gray-700 font-bold py-3 px-6 rounded-xl w-full mt-6 hover:bg-gray-300 transition duration-150 shadow-gray-700/50">
+          &larr; Kembali ke Menu
+        </button>
+      </div>
+    `;
+  }
+
+  /**
+   * Merender layar Permainan / Pertanyaan saat ini.
+   */
+  function renderGameScreen() {
+    if (currentQuestionIndex >= quizWords.length) {
+      renderResultScreen();
+      return;
+    }
+
+    const q = quizWords[currentQuestionIndex];
+    const totalQuestions = quizWords.length;
+    
+    let feedbackHTML = '';
+    let nextButtonHTML = '';
+
+    if (hasAnswered) {
+      const isCorrectAnswer = (currentSelection === 0 && q.isBaku) || (currentSelection === 1 && !q.isBaku);
+      const isCorrectSelection = isCorrectAnswer ? 'text-green-600' : 'text-red-600';
+      
+      feedbackHTML = `
+        <div class="p-4 mt-6 bg-indigo-50 border-l-4 border-indigo-500 rounded-lg">
+            <p class="text-lg font-black ${isCorrectSelection} mb-2">${isCorrectAnswer ? '&#10003; Benar!' : '&#10007; Salah!'}</p>
+            <p class="text-gray-700 text-xs">Kata Baku yang Benar adalah: <span class="font-bold text-indigo-800">${q.correctPair}</span></p>
+        </div>
+      `;
+
+      nextButtonHTML = `
+        <button onclick="nextQuestion()"
+          class="game-button bg-indigo-600 text-white font-bold py-3 px-6 rounded-xl w-full hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transform shadow-indigo-800 mt-6">
+          ${(currentQuestionIndex + 1) === totalQuestions ? 'Lihat Hasil Akhir' : 'Lanjut ke Soal Berikutnya \u2192'}
+        </button>
+      `;
+    }
+
+    // Tentukan kelas tombol
+    const benarClass = hasAnswered && currentSelection === 0 ? (q.isBaku ? 'correct-answer' : 'incorrect-answer') : '';
+    const salahClass = hasAnswered && currentSelection === 1 ? (!q.isBaku ? 'correct-answer' : 'incorrect-answer') : '';
+    const disabledClass = hasAnswered ? 'disabled opacity-70 pointer-events-none' : '';
+
+    app.innerHTML = `
+      <div class="flex flex-col h-full min-h-[490px] p-4 text-center">
+        <!-- Header Pertanyaan & SKOR BARU -->
+        <div class="flex justify-between items-center mb-6 text-lg font-semibold">
+          <p class="text-indigo-600">Soal ${currentQuestionIndex + 1} dari ${totalQuestions}</p>
+          <p class="text-indigo-800 bg-indigo-100 px-4 py-1 rounded-full shadow-md">Skor: ${score}</p>
+        </div>
+        
+        <h2 class="text-lg font-bold text-gray-800 mt-4 border-b pb-4 text-center">Apakah kata di bawah ini merupakan bentuk <span class="text-indigo-600">BAKU</span>?</h2>
+        
+        <!-- Kata Kunci -->
+        <div class="text-center mb-8 p-6 bg-indigo-100 rounded-xl mt-6">
+            <p class="text-3xl font-black text-indigo-800">${q.word.toUpperCase()}</p>
+        </div>
+
+        <!-- Pilihan Jawaban (Benar/Salah). Layout Sampingan! -->
+        <div id="options-container" class="flex flex-col sm:flex-row sm:space-x-4 space-y-4 sm:space-y-0 flex-grow justify-center max-w-lg mx-auto w-full mt-8">
+          <button id="option-0" onclick="checkAnswer(0)"
+            class="quiz-button bg-indigo-400 text-white py-4 px-6 rounded-xl w-full sm:w-1/2 shadow-lg ${benarClass} ${disabledClass}">
+            BENAR
+          </button>
+          
+          <button id="option-1" onclick="checkAnswer(1)"
+            class="quiz-button bg-indigo-400 text-white py-4 px-6 rounded-xl w-full sm:w-1/2 shadow-lg ${salahClass} ${disabledClass}">
+            SALAH
+          </button>
+        </div>
+        
+        <!-- Feedback dan Tombol Lanjut -->
+        <div class="mt-auto">
+            ${feedbackHTML}
+            ${nextButtonHTML}
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Menangani pemilihan jawaban oleh pengguna.
+   * @param {number} selectedIndex - Index dari pilihan yang dipilih (0: Benar, 1: Salah).
+   */
+  function checkAnswer(selectedIndex) {
+    if (hasAnswered) return;
+
+    hasAnswered = true;
+    currentSelection = selectedIndex;
+    const q = quizWords[currentQuestionIndex];
+    
+    // Logika Jawaban:
+    // Pilihan "Benar" (index 0) = True, jika kata yang ditampilkan memang Baku (q.isBaku === true)
+    // Pilihan "Salah" (index 1) = True, jika kata yang ditampilkan memang TIDAK Baku (q.isBaku === false)
+    const isCorrect = (selectedIndex === 0 && q.isBaku) || (selectedIndex === 1 && !q.isBaku);
+    
+    if (isCorrect) {
+      score++;
+      playCorrectSound();
+    } else {
+      playIncorrectSound();
+    }
+    
+    // Simpan hasil untuk rekap di akhir
+    allQuizResults.push({
+        ...q,
+        isCorrect: isCorrect
+    });
+
+    // Render ulang layar untuk menampilkan feedback visual
+    renderGameScreen();
+  }
+
+  /**
+   * Pindah ke pertanyaan berikutnya atau layar hasil.
+   */
+  function nextQuestion() {
+    currentQuestionIndex++;
+    hasAnswered = false;
+    currentSelection = null;
+    renderGameScreen();
+  }
+
+  /**
+   * Merender layar Hasil Akhir Kuis dan Kunci Jawaban.
+   */
+  function renderResultScreen() {
+    const totalQuestions = quizWords.length;
+    const percentage = Math.round((score / totalQuestions) * 100);
+    const maxWords = quizPairs.length;
+    let resultMessage = '';
+    let resultColor = 'text-gray-800';
+    
+    if (percentage >= 80) {
+      resultMessage = "Luar Biasa! Penguasaan Anda sangat kuat. Terus tingkatkan!";
+      resultColor = "text-green-600";
+    } else if (percentage >= 60) {
+      resultMessage = "Cukup Baik! Pelajari kembali kata-kata yang salah untuk mencapai hasil sempurna.";
+      resultColor = "text-yellow-600";
+    } else {
+      resultMessage = "Terus Semangat! Ada banyak kata yang perlu dikoreksi. Manfaatkan menu Materi!";
+      resultColor = "text-red-600";
+    }
+    
+    // Kunci Jawaban
+    let resultsHTML = allQuizResults.map((result, index) => {
+        const icon = result.isCorrect ? '&#10003;' : '&#10007;';
+        const color = result.isCorrect ? 'bg-green-50/50' : 'bg-red-50/50';
+        const wordType = result.isBaku ? 'Baku' : 'Tidak Baku';
+
+        return `
+          <tr class="${color}">
+            <td class="px-3 py-2 text-center text-xs font-medium">${index + 1}</td>
+            <td class="px-3 py-2 text-left text-sm font-bold text-indigo-700">${result.word}</td>
+            <td class="px-3 py-2 text-left text-sm">
+                ${wordType}
+            </td>
+            <td class="px-3 py-2 text-center font-bold ${result.isCorrect ? 'text-green-600' : 'text-red-600'}">
+                ${icon}
+            </td>
+            <td class="px-3 py-2 text-left text-sm text-green-700">${result.correctPair}</td>
+          </tr>
+        `;
+    }).join('');
+
+
+    app.innerHTML = `
+      <div class="flex flex-col h-full min-h-[490px] p-4">
+        <h2 class="text-2xl font-extrabold text-indigo-700 text-center mb-6">Hasil Kuis Anda</h2>
+        
+        <div class="mb-6 p-6 bg-indigo-50 rounded-xl w-full max-w-sm mx-auto border border-indigo-200 text-center">
+          <p class="text-base font-semibold text-gray-600">Total Benar (dari ${totalQuestions} Soal):</p>
+          <p class="text-5xl font-black ${resultColor} my-3">${score}</p>
+          <p class="text-lg font-bold text-gray-800">${percentage}%</p>
+        </div>
+        
+        <p class="font-medium mb-8 text-center ${resultColor} max-w-md mx-auto text-base">${resultMessage}</p>
+
+        <!-- Kunci Jawaban -->
+        <h3 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Kunci Jawaban (${maxWords} Kata)</h3>
+        <div class="overflow-y-auto border rounded-lg shadow-inner flex-grow h-[300px]">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-100 sticky top-0">
+              <tr>
+                <th class="px-3 py-2 text-center text-xs font-bold text-gray-600 uppercase w-1/12">No.</th>
+                <th class="px-3 py-2 text-left text-xs font-bold text-gray-600 uppercase w-3/12">Kata Diuji</th>
+                <th class="px-3 py-2 text-left text-xs font-bold text-gray-600 uppercase w-3/12">Tipe Kata (B/TB)</th>
+                <th class="px-3 py-2 text-center text-xs font-bold text-gray-600 uppercase w-2/12">Hasil</th>
+                <th class="px-3 py-2 text-left text-xs font-bold text-gray-600 uppercase w-3/12">Kata Baku Sebenarnya</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              ${resultsHTML}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="w-full max-w-md mx-auto space-y-4 mt-8">
+          <button onclick="renderLevelSelection()"
+            class="game-button bg-indigo-600 text-white font-bold py-3 px-8 rounded-xl w-full hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 transform shadow-indigo-800">
+            Coba Level Lain
+          </button>
+          
+          <button onclick="renderMainMenu()"
+            class="bg-gray-200 text-gray-700 font-bold py-3 px-8 rounded-xl w-full hover:bg-gray-300 transition duration-150">
+            Kembali ke Menu Utama
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  
+  // Memulai aplikasi dengan merender Menu Utama saat halaman dimuat
+  window.onload = renderMainMenu;
+</script>
